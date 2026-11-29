@@ -270,10 +270,10 @@ export default function App() {
   // (viewBox 0 0 320 112, baseline y=88). Each weekday gets one slot;
   // the bar is centred in its slot and the line point sits exactly on
   // the bar's top-centre, so the line passes through the bars.
-  // The line stops at TODAY: today's weekday is computed fresh from the
-  // browser's date on every page load (never hardcoded), so the line
-  // reaches one day further each day on its own. Days after today are
-  // future slots — faint outlines only, no line, no dot.
+  // All 7 bars stay fully filled and visible at all times. Only the
+  // LINE and the pulsing dot stop at TODAY: today's weekday is computed
+  // fresh from the browser's date on every page load (never hardcoded),
+  // so the line reaches one day further each day on its own.
   const CHART_BASE = 88;
   const SLOT = 320 / 7;
   const BAR_W = 22;
@@ -414,35 +414,20 @@ export default function App() {
                     ))}
                     <line x1="0" y1="88" x2="320" y2="88" className="combo-base" />
                     <path d={areaPath} fill="url(#lineFill)" />
-                    {chartBars.map((b, i) =>
-                      i <= todayIndex ? (
-                        <rect
-                          key={WEEKDAYS[i]}
-                          x={b.x}
-                          y={b.y}
-                          width={b.w}
-                          height={b.h}
-                          rx="3"
-                          fill="url(#barFill)"
-                          className="combo-bar"
-                        >
-                          <title>{`${WEEKDAYS[i]}: ${chartValues[i]}`}</title>
-                        </rect>
-                      ) : (
-                        <rect
-                          key={WEEKDAYS[i]}
-                          x={b.x}
-                          y={b.y}
-                          width={b.w}
-                          height={b.h}
-                          rx="3"
-                          fill="none"
-                          stroke="rgba(255, 255, 255, 0.18)"
-                          strokeWidth="1"
-                          strokeDasharray="3 3"
-                        />
-                      ),
-                    )}
+                    {chartBars.map((b, i) => (
+                      <rect
+                        key={WEEKDAYS[i]}
+                        x={b.x}
+                        y={b.y}
+                        width={b.w}
+                        height={b.h}
+                        rx="3"
+                        fill="url(#barFill)"
+                        className="combo-bar"
+                      >
+                        <title>{`${WEEKDAYS[i]}: ${chartValues[i]}`}</title>
+                      </rect>
+                    ))}
                     <path
                       className="line-path"
                       d={linePath}
@@ -485,7 +470,6 @@ export default function App() {
                         y="104"
                         textAnchor="middle"
                         className="combo-day"
-                        opacity={i > todayIndex ? 0.45 : 1}
                       >
                         {d}
                       </text>
