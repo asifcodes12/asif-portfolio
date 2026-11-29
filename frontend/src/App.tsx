@@ -266,16 +266,23 @@ export default function App() {
   const chartValues = realActivity ?? SAMPLE_ACTIVITY_7D;
   const chartMax = Math.max(...chartValues, 1);
 
-  // Line-chart points for the Mon–Sun activity line under the bars.
-  const linePoints = chartValues.map((v, i) => ({
-    x: 16 + (i * 288) / 6,
-    y: 78 - (v / chartMax) * 66,
-  }));
-  const linePath = linePoints
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+  // Combined bar + line chart geometry — one shared coordinate system
+  // (viewBox 0 0 320 112, baseline y=88). Each weekday gets one slot;
+  // the bar is centred in its slot and the line point sits exactly on
+  // the bar's top-centre, so the line passes through Mon, Tue, ... Sun.
+  const CHART_BASE = 88;
+  const SLOT = 320 / 7;
+  const BAR_W = 22;
+  const chartBars = chartValues.map((v, i) => {
+    const h = Math.max(5, (v / chartMax) * 72);
+    const cx = SLOT * (i + 0.5);
+    return { x: cx - BAR_W / 2, y: CHART_BASE - h, w: BAR_W, h, cx, cy: CHART_BASE - h };
+  });
+  const linePath = chartBars
+    .map((b, i) => `${i === 0 ? 'M' : 'L'}${b.cx.toFixed(1)},${b.cy.toFixed(1)}`)
     .join(' ');
-  const areaPath = `${linePath} L${linePoints[6].x.toFixed(1)},90 L${linePoints[0].x.toFixed(1)},90 Z`;
-  const lastPoint = linePoints[6];
+  const areaPath = `${linePath} L${chartBars[6].cx.toFixed(1)},${CHART_BASE} L${chartBars[0].cx.toFixed(1)},${CHART_BASE} Z`;
+  const lastBar = chartBars[6];
 
   return (
     <div className="page">
@@ -384,56 +391,77 @@ export default function App() {
                   <span>Agent Activity</span>
                   <span className="chart-badge live">● Live</span>
                 </div>
-                <div className="chart-bars">
-                  {chartValues.map((v, i) => (
-                    <div
-                      className="chart-bar"
-                      key={WEEKDAYS[i]}
-                      style={{
-                        height: `${Math.max(6, Math.round((v / chartMax) * 100))}%`,
-                      }}
-                      title={`${WEEKDAYS[i]}: ${v}`}
-                    />
-                  ))}
-                </div>
-                <div className="chart-days">
-                  {WEEKDAYS.map((d) => (
-                    <span key={d}>{d}</span>
-                  ))}
-                </div>
-                <div className="activity-line">
-                  <svg viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+                <div className="combo-chart">
+                  <svg viewBox="0 0 320 112" role="img" aria-label="Agent activity Monday to Sunday">
                     <defs>
+                      <linearGradient id="barFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#6ea8ff" />
+                        <stop offset="100%" stopColor="#2f7bff" />
+                      </linearGradient>
                       <linearGradient id="lineFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2f7bff" stopOpacity="0.35" />
-                        <stop offset="100%" stopColor="#2f7bff" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#8fbfff" stopOpacity="0.25" />
+                        <stop offset="100%" stopColor="#8fbfff" stopOpacity="0" />
                       </linearGradient>
                     </defs>
+                    {[26, 50, 74].map((y) => (
+                      <line key={y} x1="0" y1={y} x2="320" y2={y} className="combo-grid" />
+                    ))}
+                    <line x1="0" y1="88" x2="320" y2="88" className="combo-base" />
                     <path d={areaPath} fill="url(#lineFill)" />
+                    {chartBars.map((b, i) => (
+                      <rect
+                        key={WEEKDAYS[i]}
+                        x={b.x}
+                        y={b.y}
+                        width={b.w}
+                        height={b.h}
+                        rx="3"
+                        fill="url(#barFill)"
+                        className="combo-bar"
+                      >
+                        <title>{`${WEEKDAYS[i]}: ${chartValues[i]}`}</title>
+                      </rect>
+                    ))}
                     <path
                       className="line-path"
                       d={linePath}
                       fill="none"
-                      stroke="#5b9dff"
+                      stroke="#8fbfff"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
+                    {chartBars.map((b, i) => (
+                      <circle
+                        key={WEEKDAYS[i]}
+                        cx={b.cx}
+                        cy={b.cy}
+                        r="3"
+                        fill="#0b101d"
+                        stroke="#8fbfff"
+                        strokeWidth="2"
+                      />
+                    ))}
                     <circle
                       className="line-pulse"
-                      cx={lastPoint.x}
-                      cy={lastPoint.y}
+                      cx={lastBar.cx}
+                      cy={lastBar.cy}
                       r="7"
                       fill="#3ddc97"
                     />
                     <circle
-                      cx={lastPoint.x}
-                      cy={lastPoint.y}
+                      cx={lastBar.cx}
+                      cy={lastBar.cy}
                       r="4"
                       fill="#3ddc97"
                       stroke="#0b101d"
                       strokeWidth="1.5"
                     />
+                    {WEEKDAYS.map((d, i) => (
+                      <text key={d} x={SLOT * (i + 0.5)} y="104" textAnchor="middle" className="combo-day">
+                        {d}
+                      </text>
+                    ))}
                   </svg>
                 </div>
               </div>

@@ -447,51 +447,31 @@ section {
   border-color: rgba(61, 220, 151, 0.4);
 }
 
-.chart-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  height: 110px;
-}
-
-.chart-bar {
-  flex: 1;
-  max-width: 34px;
-  margin: 0 auto;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--blue-light), var(--blue));
-  box-shadow: 0 0 14px rgba(47, 123, 255, 0.35);
-}
-
-.chart-days {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.chart-days span {
-  flex: 1;
-  text-align: center;
-  font-size: 11px;
-  color: var(--muted-2);
-}
-
-.chart-note {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--muted-2);
-  line-height: 1.5;
-}
-
-/* ---------- agent activity line chart ---------- */
-.activity-line {
-  margin-top: 14px;
-}
-
-.activity-line svg {
+/* ---------- agent activity combo chart (bars + line, one SVG) ---------- */
+.combo-chart svg {
   display: block;
   width: 100%;
-  height: 90px;
+  height: auto;
+}
+
+.combo-grid {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.combo-base {
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1;
+}
+
+.combo-bar {
+  filter: drop-shadow(0 0 6px rgba(47, 123, 255, 0.35));
+}
+
+.combo-day {
+  fill: var(--muted-2);
+  font-size: 10px;
+  font-family: inherit;
 }
 
 .line-path {
