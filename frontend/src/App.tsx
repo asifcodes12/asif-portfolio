@@ -266,14 +266,23 @@ export default function App() {
   const chartValues = realActivity ?? SAMPLE_ACTIVITY_7D;
   const chartMax = Math.max(...chartValues, 1);
 
+  // Trading-line clock: re-reads the browser clock every 60s so the
+  // line tip creeps forward while the page stays open.
+  const [chartNow, setChartNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setChartNow(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
   // Combined bar + line chart geometry — one shared coordinate system
   // (viewBox 0 0 320 112, baseline y=88). Each weekday gets one slot;
   // all 7 bars stay fully filled and visible at all times. The LINE is
-  // one short trading-style segment across the top of TODAY's bar only:
-  // today's weekday is computed fresh from the browser's date on every
-  // page load (never hardcoded), so the segment moves one slot further
-  // each day on its own. (A growing polyline was invisible on Mondays —
-  // a single point — so the line is a visible segment instead.)
+  // a thin trading-style zigzag: it enters from the left edge (before
+  // Monday), zigzags up and down across the day tops, and stops at
+  // TODAY. Today's weekday and the fraction of the day already passed
+  // come fresh from the browser clock on every render (never
+  // hardcoded), so the tip creeps slowly forward as time passes and
+  // moves to the next day at midnight.
   const CHART_BASE = 88;
   const SLOT = 320 / 7;
   const BAR_W = 22;
@@ -282,14 +291,40 @@ export default function App() {
     const cx = SLOT * (i + 0.5);
     return { x: cx - BAR_W / 2, y: CHART_BASE - h, w: BAR_W, h, cx, cy: CHART_BASE - h };
   });
-  const todayIndex = (new Date().getDay() + 6) % 7; // Mon = 0 ... Sun = 6
-  const todayBar = chartBars[todayIndex];
-  // Short horizontal segment across the top of today's bar, nearly one
-  // whole day-slot wide, so it is clearly visible even on a Monday.
-  const SEG_HALF = SLOT / 2 - 4;
-  const segX1 = todayBar.cx - SEG_HALF;
-  const segX2 = todayBar.cx + SEG_HALF;
-  const segY = todayBar.cy;
+  const todayIndex = (chartNow.getDay() + 6) % 7; // Mon = 0 ... Sun = 6
+  const dayFraction = (chartNow.getHours() + chartNow.getMinutes() / 60) / 24;
+  // Zigzag helper: a peak/valley around a base y, clamped inside the
+  // chart area (y grows downward, so "up" subtracts).
+  const zigY = (base: number, up: boolean) =>
+    Math.min(84, Math.max(10, base + (up ? -13 : 13)));
+  // Build the zigzag points: enter at the left edge, pass through each
+  // day top up to today, with a peak/valley halfway between days.
+  const linePts: { x: number; y: number }[] = [];
+  linePts.push({ x: 0, y: zigY(chartBars[0].cy, false) });
+  linePts.push({
+    x: chartBars[0].cx / 2,
+    y: zigY((linePts[0].y + chartBars[0].cy) / 2, true),
+  });
+  for (let i = 0; i <= todayIndex; i++) {
+    if (i > 0) {
+      const midX = (chartBars[i - 1].cx + chartBars[i].cx) / 2;
+      const midY = zigY((chartBars[i - 1].cy + chartBars[i].cy) / 2, i % 2 === 0);
+      linePts.push({ x: midX, y: midY });
+    }
+    linePts.push({ x: chartBars[i].cx, y: chartBars[i].cy });
+  }
+  // The tip creeps from today's bar centre toward the next day as the
+  // day passes; on Sunday it creeps toward the right edge instead.
+  const nextCy =
+    todayIndex < 6 ? chartBars[todayIndex + 1].cy : chartBars[todayIndex].cy;
+  const tipX = Math.min(chartBars[todayIndex].cx + dayFraction * SLOT, 319);
+  const tipY =
+    chartBars[todayIndex].cy + (nextCy - chartBars[todayIndex].cy) * dayFraction;
+  if (dayFraction > 0.001) linePts.push({ x: tipX, y: tipY });
+  const linePath = linePts
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(' ');
+  const tip = linePts[linePts.length - 1];
 
   return (
     <div className="page">
@@ -424,26 +459,25 @@ export default function App() {
                         <title>{`${WEEKDAYS[i]}: ${chartValues[i]}`}</title>
                       </rect>
                     ))}
-                    <line
+                    <path
                       className="line-path"
-                      x1={segX1}
-                      y1={segY}
-                      x2={segX2}
-                      y2={segY}
+                      d={linePath}
+                      fill="none"
                       stroke="#8fbfff"
                       strokeWidth="1.5"
                       strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                     <circle
                       className="line-pulse"
-                      cx={todayBar.cx}
-                      cy={todayBar.cy}
+                      cx={tip.x}
+                      cy={tip.y}
                       r="7"
                       fill="#3ddc97"
                     />
                     <circle
-                      cx={todayBar.cx}
-                      cy={todayBar.cy}
+                      cx={tip.x}
+                      cy={tip.y}
                       r="4"
                       fill="#3ddc97"
                       stroke="#0b101d"
