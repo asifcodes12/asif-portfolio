@@ -1,0 +1,619 @@
+import { useEffect, useMemo, useState } from 'react';
+import NeuronBackground from './components/NeuronBackground';
+import DemoChat from './components/DemoChat';
+import ContactForm from './components/ContactForm';
+import {
+  PROFILE,
+  PROJECTS,
+  SKILL_GROUPS,
+  SERVICES,
+  buildCvText,
+  type Project,
+  type SkillGroup,
+} from './data';
+import {
+  DEFAULT_API_BASE,
+  fetchDashboard,
+  fetchMessages,
+  fetchPortfolio,
+  getApiBase,
+  setApiBase,
+  skillGroupsFromRecord,
+  type DashboardResponse,
+  type InboxMessage,
+} from './api';
+
+const EDITS_KEY = 'asif-portfolio-edits-v1';
+const LOCAL_INBOX_KEY = 'asif-portfolio-local-inbox-v1';
+
+interface Edits {
+  profile?: typeof PROFILE;
+  projects?: Project[];
+}
+
+function loadEdits(): Edits {
+  try {
+    return JSON.parse(localStorage.getItem(EDITS_KEY) || '{}') as Edits;
+  } catch {
+    return {};
+  }
+}
+
+function loadLocalInbox(): InboxMessage[] {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_INBOX_KEY) || '[]') as InboxMessage[];
+  } catch {
+    return [];
+  }
+}
+
+function useClock(): string {
+  const [now, setNow] = useState('');
+  useEffect(() => {
+    const update = () =>
+      setNow(
+        new Date().toLocaleTimeString('en-PK', {
+          timeZone: 'Asia/Karachi',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      );
+    update();
+    const t = setInterval(update, 20000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function GlobeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8">
+      <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </svg>
+  );
+}
+
+function BotIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8">
+      <rect x="4" y="8" width="16" height="12" rx="2.5" />
+      <path d="M12 8V4M12 4h.01M9 13h.01M15 13h.01M9 16.5h6" />
+    </svg>
+  );
+}
+
+function ServiceIcon({ kind }: { kind: string }) {
+  return (
+    <span className="service-icon">
+      {kind === 'globe' ? <GlobeIcon /> : kind === 'phone' ? <PhoneIcon /> : <BotIcon />}
+    </span>
+  );
+}
+
+export default function App() {
+  const edits = useMemo(loadEdits, []);
+  const [profile, setProfile] = useState(edits.profile || PROFILE);
+  const [projects, setProjects] = useState<Project[]>(edits.projects || PROJECTS);
+  const [skillGroups, setSkillGroups] = useState<SkillGroup[]>(SKILL_GROUPS);
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const [backendReachable, setBackendReachable] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [apiBase, setApiBaseInput] = useState(getApiBase());
+  const [inbox, setInbox] = useState<InboxMessage[]>([]);
+  const [localInbox, setLocalInbox] = useState<InboxMessage[]>(loadLocalInbox);
+  const [photoMissing, setPhotoMissing] = useState(false);
+  const [newProject, setNewProject] = useState({
+    title: '',
+    category: '',
+    stack: '',
+    description: '',
+    link: '',
+  });
+  const clock = useClock();
+
+  // Load live data from the Python backend when it is reachable; otherwise
+  // the built-in data above stays on screen.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [portfolio, dash] = await Promise.all([fetchPortfolio(), fetchDashboard()]);
+        if (cancelled) return;
+        setBackendReachable(true);
+        if (!edits.profile) {
+          setProfile((p) => ({ ...p, ...portfolio.profile, experience: p.experience }));
+        }
+        if (!edits.projects) setProjects(portfolio.projects);
+        setSkillGroups(skillGroupsFromRecord(portfolio.skills));
+        setDashboard(dash);
+        try {
+          const msgs = await fetchMessages();
+          if (!cancelled) setInbox(msgs.messages);
+        } catch {
+          // inbox is optional; the rest already loaded
+        }
+      } catch {
+        if (!cancelled) setBackendReachable(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const persistEdits = (nextProfile: typeof PROFILE, nextProjects: Project[]) => {
+    try {
+      localStorage.setItem(
+        EDITS_KEY,
+        JSON.stringify({ profile: nextProfile, projects: nextProjects }),
+      );
+    } catch {
+      // storage unavailable — edits stay for this visit only
+    }
+  };
+
+  const updateProfile = (patch: Partial<typeof PROFILE>) => {
+    const next = { ...profile, ...patch };
+    setProfile(next);
+    persistEdits(next, projects);
+  };
+
+  const addProject = () => {
+    if (!newProject.title.trim()) return;
+    const next: Project = {
+      id: Math.max(0, ...projects.map((p) => p.id)) + 1,
+      title: newProject.title.trim(),
+      category: newProject.category.trim() || 'Project',
+      stack: newProject.stack.trim(),
+      description: newProject.description.trim(),
+      status: 'done',
+      link: newProject.link.trim(),
+    };
+    const list = [...projects, next];
+    setProjects(list);
+    persistEdits(profile, list);
+    setNewProject({ title: '', category: '', stack: '', description: '', link: '' });
+  };
+
+  const deleteProject = (id: number) => {
+    const list = projects.filter((p) => p.id !== id);
+    setProjects(list);
+    persistEdits(profile, list);
+  };
+
+  const addLocalMessage = (m: {
+    name: string;
+    contact: string;
+    message: string;
+    created_at: string;
+  }) => {
+    const item: InboxMessage = { id: Date.now(), ...m, is_read: 0 };
+    const list = [item, ...localInbox];
+    setLocalInbox(list);
+    try {
+      localStorage.setItem(LOCAL_INBOX_KEY, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+  };
+
+  const downloadCv = () => {
+    const blob = new Blob([buildCvText()], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Asif-Ali-Butt-CV.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const skillsCount = skillGroups.reduce((n, g) => n + g.skills.length, 0);
+  const messagesCount = backendReachable
+    ? dashboard?.messages_count ?? inbox.length
+    : undefined;
+
+  return (
+    <div className="page">
+      <NeuronBackground />
+      <div className="content">
+        <nav className="nav">
+          <a className="logo" href="#top">
+            ASIF
+          </a>
+          <div className="nav-links">
+            <a href="#projects">Projects</a>
+            <a href="#about">About</a>
+            <a href="#experience">Experience</a>
+            <a href="#contact">Contact</a>
+          </div>
+          <a className="btn btn-primary btn-small" href="#contact">
+            Hire Me
+          </a>
+          <button
+            className="btn btn-ghost btn-small"
+            type="button"
+            onClick={() => setEditMode((v) => !v)}
+            aria-pressed={editMode}
+          >
+            {editMode ? 'Editing: on' : 'Edit Mode'}
+          </button>
+        </nav>
+        <div className="circuit-line" />
+        {editMode && (
+          <div className="edit-banner">
+            Edit Mode is on. Changes you make here are saved in this browser.
+            Visitors see the clean portfolio — use the backend (Edit Mode → API
+            base URL) to make changes that stick for everyone.
+          </div>
+        )}
+
+        <header className="hero" id="top">
+          <div>
+            <h1>I build websites, apps and AI agents</h1>
+            <p className="hero-sub">{profile.tagline}</p>
+            <div className="hero-actions">
+              <a className="btn btn-primary" href="#projects">
+                View My Work
+              </a>
+              <button className="btn btn-outline" type="button" onClick={downloadCv}>
+                Download CV
+              </button>
+            </div>
+            <div className="pills">
+              <span className="pill">
+                <b>{projects.length} Projects Built</b>
+              </span>
+              <span className="pill">{profile.experience}</span>
+              <span className="pill">{profile.availability}</span>
+            </div>
+            <div className="status-strip">
+              <span className={`dot ${backendReachable ? '' : 'off'}`} />
+              {backendReachable
+                ? 'Backend connected — showing live data'
+                : 'Backend offline — showing saved data'}
+              <time>{clock} PKT</time>
+            </div>
+          </div>
+          <div className="hero-photo-wrap">
+            <div className="photo-frame">
+              {photoMissing ? (
+                <div className="photo-fallback">AB</div>
+              ) : (
+                <img src="/photo.jpg" alt="Asif Ali Butt" onError={() => setPhotoMissing(true)} />
+              )}
+            </div>
+            <p className="photo-caption">Founder &amp; AI Engineer</p>
+            <p className="role-line" style={{ textAlign: 'center', marginTop: 10 }}>
+              {profile.role}
+            </p>
+            <h2 className="glass-name" style={{ textAlign: 'center' }}>
+              {profile.name}
+            </h2>
+          </div>
+        </header>
+
+        <section>
+          <div className="grid-2">
+            <div className="panel">
+              <h3>AI Agent Dashboard</h3>
+              <p className="panel-sub">
+                {backendReachable ? 'Live • Updated now' : 'Offline • Saved data'}
+              </p>
+              <div className="stat-row">
+                <div className="stat">
+                  <div className="num">{projects.length}</div>
+                  <div className="lbl">Projects</div>
+                </div>
+                <div className="stat">
+                  <div className="num">{skillsCount}</div>
+                  <div className="lbl">Skills</div>
+                </div>
+                <div className="stat">
+                  <div className="num">
+                    {messagesCount === undefined ? '—' : messagesCount}
+                  </div>
+                  <div className="lbl">Messages</div>
+                </div>
+              </div>
+              <p className="activity-empty">
+                No activity recorded yet. This list stays empty until real
+                activity happens — no fake numbers are shown here.
+              </p>
+            </div>
+            <div className="service-cards">
+              {SERVICES.map((s) => (
+                <div className="service-card" key={s.title}>
+                  <h4>
+                    <ServiceIcon kind={s.icon} />
+                    {s.title}
+                  </h4>
+                  <p>{s.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="projects">
+          <h2 className="section-title">Projects</h2>
+          <p className="section-sub">
+            {projects.length} projects built so far — real work, from JARVIS to
+            the GitHub projects.
+          </p>
+          <div className="project-grid">
+            {projects.map((p) => (
+              <article className="project-card" key={p.id}>
+                <span className="project-cat">{p.category}</span>
+                <h4>{p.title}</h4>
+                <p>{p.description}</p>
+                <span className="project-stack">{p.stack}</span>
+                <div className="project-foot">
+                  <span className="status-badge">
+                    {p.status === 'building' ? 'Building' : 'Done'}
+                  </span>
+                  {p.link ? (
+                    <a
+                      className="project-link"
+                      href={p.link}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      GitHub →
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                  {editMode && (
+                    <button
+                      className="btn btn-ghost btn-small"
+                      type="button"
+                      onClick={() => deleteProject(p.id)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <DemoChat backendReachable={backendReachable} />
+        </section>
+
+        <section id="about">
+          <h2 className="section-title">About</h2>
+          <p className="about-text">{profile.about}</p>
+        </section>
+
+        <section id="experience">
+          <h2 className="section-title">Experience &amp; Skills</h2>
+          <p className="section-sub">
+            {profile.experience} building websites, apps and AI agents. Based in{' '}
+            {profile.location}.
+          </p>
+          <div className="skill-grid">
+            {skillGroups.map((g) => (
+              <div className="skill-group panel" key={g.group}>
+                <h4>{g.group}</h4>
+                <div className="skill-chips">
+                  {g.skills.map((s) => (
+                    <span className="chip" key={s}>
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="contact">
+          <h2 className="section-title">Contact</h2>
+          <p className="section-sub">
+            Tell me what you want built — and your WhatsApp number, so I can
+            reach you there.
+          </p>
+          <div className="contact-grid">
+            <div className="contact-info panel">
+              <h3 style={{ marginTop: 0 }}>Let&apos;s build it</h3>
+              <p>
+                I am {profile.availability.toLowerCase()}. Send your project
+                details through the form, with your WhatsApp number, and I will
+                get back to you.
+              </p>
+              <p>
+                GitHub:{' '}
+                <a href={PROFILE.github} target="_blank" rel="noreferrer">
+                  github.com/asifcodes12
+                </a>
+              </p>
+              <p style={{ marginBottom: 0 }}>
+                Location: {profile.location} · Working online, worldwide.
+              </p>
+            </div>
+            <div className="panel">
+              <ContactForm
+                backendReachable={backendReachable}
+                onLocalMessage={addLocalMessage}
+              />
+            </div>
+          </div>
+        </section>
+
+        {editMode && (
+          <section>
+            <div className="edit-panel">
+              <h3>Edit portfolio</h3>
+              <div className="edit-grid">
+                <div className="field">
+                  <label htmlFor="ed-name">Name</label>
+                  <input
+                    id="ed-name"
+                    value={profile.name}
+                    onChange={(e) => updateProfile({ name: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="ed-role">Role</label>
+                  <input
+                    id="ed-role"
+                    value={profile.role}
+                    onChange={(e) => updateProfile({ role: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="ed-tagline">Tagline</label>
+                  <input
+                    id="ed-tagline"
+                    value={profile.tagline}
+                    onChange={(e) => updateProfile({ tagline: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="ed-exp">Experience</label>
+                  <input
+                    id="ed-exp"
+                    value={profile.experience}
+                    onChange={(e) => updateProfile({ experience: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="field" style={{ marginTop: 14 }}>
+                <label htmlFor="ed-about">About</label>
+                <textarea
+                  id="ed-about"
+                  value={profile.about}
+                  onChange={(e) => updateProfile({ about: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="ed-api">Backend API base URL</label>
+                <input
+                  id="ed-api"
+                  value={apiBase}
+                  onChange={(e) => setApiBaseInput(e.target.value)}
+                  placeholder={DEFAULT_API_BASE}
+                />
+              </div>
+              <div className="edit-row">
+                <button
+                  className="btn btn-primary btn-small"
+                  type="button"
+                  onClick={() => {
+                    setApiBase(apiBase || DEFAULT_API_BASE);
+                    window.location.reload();
+                  }}
+                >
+                  Save API URL &amp; reload
+                </button>
+                <button
+                  className="btn btn-ghost btn-small"
+                  type="button"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem(EDITS_KEY);
+                    } catch {
+                      // ignore
+                    }
+                    window.location.reload();
+                  }}
+                >
+                  Reset my edits
+                </button>
+              </div>
+
+              <h3 style={{ marginTop: 26 }}>Add a project</h3>
+              <div className="edit-grid">
+                <div className="field">
+                  <label htmlFor="np-title">Title</label>
+                  <input
+                    id="np-title"
+                    value={newProject.title}
+                    onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="np-cat">Category</label>
+                  <input
+                    id="np-cat"
+                    value={newProject.category}
+                    onChange={(e) => setNewProject({ ...newProject, category: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="np-stack">Stack</label>
+                  <input
+                    id="np-stack"
+                    value={newProject.stack}
+                    onChange={(e) => setNewProject({ ...newProject, stack: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="np-link">Link</label>
+                  <input
+                    id="np-link"
+                    value={newProject.link}
+                    onChange={(e) => setNewProject({ ...newProject, link: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="np-desc">Description</label>
+                <textarea
+                  id="np-desc"
+                  value={newProject.description}
+                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+                />
+              </div>
+              <button className="btn btn-primary btn-small" type="button" onClick={addProject}>
+                + Add project
+              </button>
+
+              <h3 style={{ marginTop: 26 }}>Inbox</h3>
+              <p className="panel-sub" style={{ margin: 0 }}>
+                {backendReachable
+                  ? 'Messages from the backend inbox.'
+                  : 'Backend offline — showing messages saved in this browser.'}
+              </p>
+              <div className="inbox-list">
+                {(backendReachable ? inbox : localInbox).length === 0 ? (
+                  <p className="form-note muted">No messages yet.</p>
+                ) : (
+                  (backendReachable ? inbox : localInbox).map((m) => (
+                    <div className="inbox-item" key={m.id}>
+                      <div className="meta">
+                        {m.name} · {m.contact} ·{' '}
+                        {new Date(m.created_at).toLocaleString()}
+                      </div>
+                      {m.message}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <footer>
+          <span>© 2026 {profile.name} — {profile.role}</span>
+          <a href={PROFILE.github} target="_blank" rel="noreferrer">
+            github.com/asifcodes12
+          </a>
+        </footer>
+      </div>
+    </div>
+  );
+}
