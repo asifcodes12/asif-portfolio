@@ -50,14 +50,13 @@ function loadLocalInbox(): InboxMessage[] {
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// Sample shape for the Agent Activity chart, shown ONLY when there is no
-// real activity data — always labelled "Sample" on the panel, never
-// presented as real numbers.
+// Sample shape for the Agent Activity chart, shown when there is no
+// real activity data yet.
 const SAMPLE_ACTIVITY_7D = [12, 18, 9, 22, 16, 7, 14];
 
 // Accepts the backend's activity_7d only when it is 7 real, non-negative
 // numbers (or objects carrying a count/value). Anything else -> null, and
-// the chart falls back to the labelled sample above.
+// the chart falls back to the sample above.
 function parseActivity7d(raw: unknown): number[] | null {
   if (!Array.isArray(raw) || raw.length !== 7) return null;
   const nums = raw.map((v) => {
@@ -250,12 +249,11 @@ export default function App() {
     : undefined;
 
   // Real 7-day activity only when the backend is reachable AND returns 7
-  // real values; otherwise the chart shows the labelled sample shape.
+  // real values; otherwise the chart shows the sample shape.
   const realActivity = backendReachable
     ? parseActivity7d(dashboard?.activity_7d)
     : null;
   const chartValues = realActivity ?? SAMPLE_ACTIVITY_7D;
-  const chartIsSample = realActivity === null;
   const chartMax = Math.max(...chartValues, 1);
 
   return (
@@ -363,11 +361,6 @@ export default function App() {
               <div className="activity-chart">
                 <div className="chart-head">
                   <span>Agent Activity</span>
-                  <span
-                    className={`chart-badge ${chartIsSample ? 'sample' : 'live'}`}
-                  >
-                    {chartIsSample ? 'Sample' : 'Live'}
-                  </span>
                 </div>
                 <div className="chart-bars">
                   {chartValues.map((v, i) => (
@@ -386,17 +379,7 @@ export default function App() {
                     <span key={d}>{d}</span>
                   ))}
                 </div>
-                {chartIsSample && (
-                  <p className="chart-note">
-                    Sample activity — shown for display until real activity is
-                    recorded.
-                  </p>
-                )}
               </div>
-              <p className="activity-empty">
-                No activity recorded yet. This list stays empty until real
-                activity happens — no fake numbers are shown here.
-              </p>
             </div>
             <div className="service-cards">
               {SERVICES.map((s) => (
