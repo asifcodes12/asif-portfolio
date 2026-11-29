@@ -268,12 +268,12 @@ export default function App() {
 
   // Combined bar + line chart geometry — one shared coordinate system
   // (viewBox 0 0 320 112, baseline y=88). Each weekday gets one slot;
-  // the bar is centred in its slot and the line point sits exactly on
-  // the bar's top-centre, so the line passes through the bars.
-  // All 7 bars stay fully filled and visible at all times. Only the
-  // LINE and the pulsing dot stop at TODAY: today's weekday is computed
-  // fresh from the browser's date on every page load (never hardcoded),
-  // so the line reaches one day further each day on its own.
+  // all 7 bars stay fully filled and visible at all times. The LINE is
+  // one short trading-style segment across the top of TODAY's bar only:
+  // today's weekday is computed fresh from the browser's date on every
+  // page load (never hardcoded), so the segment moves one slot further
+  // each day on its own. (A growing polyline was invisible on Mondays —
+  // a single point — so the line is a visible segment instead.)
   const CHART_BASE = 88;
   const SLOT = 320 / 7;
   const BAR_W = 22;
@@ -283,12 +283,13 @@ export default function App() {
     return { x: cx - BAR_W / 2, y: CHART_BASE - h, w: BAR_W, h, cx, cy: CHART_BASE - h };
   });
   const todayIndex = (new Date().getDay() + 6) % 7; // Mon = 0 ... Sun = 6
-  const visibleBars = chartBars.slice(0, todayIndex + 1);
-  const linePath = visibleBars
-    .map((b, i) => `${i === 0 ? 'M' : 'L'}${b.cx.toFixed(1)},${b.cy.toFixed(1)}`)
-    .join(' ');
-  const areaPath = `${linePath} L${visibleBars[visibleBars.length - 1].cx.toFixed(1)},${CHART_BASE} L${visibleBars[0].cx.toFixed(1)},${CHART_BASE} Z`;
   const todayBar = chartBars[todayIndex];
+  // Short horizontal segment across the top of today's bar, nearly one
+  // whole day-slot wide, so it is clearly visible even on a Monday.
+  const SEG_HALF = SLOT / 2 - 4;
+  const segX1 = todayBar.cx - SEG_HALF;
+  const segX2 = todayBar.cx + SEG_HALF;
+  const segY = todayBar.cy;
 
   return (
     <div className="page">
@@ -404,16 +405,11 @@ export default function App() {
                         <stop offset="0%" stopColor="#6ea8ff" />
                         <stop offset="100%" stopColor="#2f7bff" />
                       </linearGradient>
-                      <linearGradient id="lineFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#8fbfff" stopOpacity="0.25" />
-                        <stop offset="100%" stopColor="#8fbfff" stopOpacity="0" />
-                      </linearGradient>
                     </defs>
                     {[26, 50, 74].map((y) => (
                       <line key={y} x1="0" y1={y} x2="320" y2={y} className="combo-grid" />
                     ))}
                     <line x1="0" y1="88" x2="320" y2="88" className="combo-base" />
-                    <path d={areaPath} fill="url(#lineFill)" />
                     {chartBars.map((b, i) => (
                       <rect
                         key={WEEKDAYS[i]}
@@ -428,26 +424,16 @@ export default function App() {
                         <title>{`${WEEKDAYS[i]}: ${chartValues[i]}`}</title>
                       </rect>
                     ))}
-                    <path
+                    <line
                       className="line-path"
-                      d={linePath}
-                      fill="none"
+                      x1={segX1}
+                      y1={segY}
+                      x2={segX2}
+                      y2={segY}
                       stroke="#8fbfff"
                       strokeWidth="1.5"
                       strokeLinecap="round"
-                      strokeLinejoin="round"
                     />
-                    {visibleBars.map((b, i) => (
-                      <circle
-                        key={WEEKDAYS[i]}
-                        cx={b.cx}
-                        cy={b.cy}
-                        r="2.5"
-                        fill="#0b101d"
-                        stroke="#8fbfff"
-                        strokeWidth="1.5"
-                      />
-                    ))}
                     <circle
                       className="line-pulse"
                       cx={todayBar.cx}
