@@ -235,17 +235,19 @@ export default function App() {
             <a href="#experience">Experience</a>
             <a href="#contact">Contact</a>
           </div>
-          <a className="btn btn-primary btn-small" href="#contact">
-            Hire Me
-          </a>
-          <button
-            className="btn btn-ghost btn-small"
-            type="button"
-            onClick={() => setEditMode((v) => !v)}
-            aria-pressed={editMode}
-          >
-            {editMode ? 'Editing: on' : 'Edit Mode'}
-          </button>
+          <div className="nav-actions">
+            <a className="btn btn-primary btn-small" href="#contact">
+              Hire Me
+            </a>
+            <button
+              className="btn btn-ghost btn-small"
+              type="button"
+              onClick={() => setEditMode((v) => !v)}
+              aria-pressed={editMode}
+            >
+              {editMode ? 'Editing: on' : 'Edit Mode'}
+            </button>
+          </div>
         </nav>
         <div className="circuit-line" />
         {editMode && (

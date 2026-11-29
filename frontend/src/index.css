@@ -83,6 +83,13 @@ textarea {
 .nav-links {
   display: flex;
   gap: 26px;
+  margin-left: 0;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-left: auto;
 }
 
@@ -810,8 +817,15 @@ footer a {
     grid-template-columns: 1fr 1fr;
   }
 
+  .nav {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
   .nav-links {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
   }
 }
 
