@@ -162,9 +162,11 @@ def init_db():
                 "I am Asif Ali Butt, a builder focused on practical AI. "
                 "I create AI agents and voice assistants, and I build websites "
                 "and web apps for clients — React on the front, Python doing "
-                "the heavy lifting behind it. Alongside client work I run my "
-                "own projects: a personal voice assistant called JARVIS, two "
-                "YouTube channels, and a blog about free AI tools for creators. "
+                "the heavy lifting behind it. What I have actually built: "
+                "JARVIS, a personal voice assistant that runs my whole computer "
+                "by voice; a Product Inventory Dashboard; a multi-page Admin "
+                "Dashboard; an AI Chatbot Template; an Expense Tracker; and a "
+                "Todo App. I also write a blog about free AI tools for creators. "
                 "If an idea can be automated, I would rather build the system "
                 "that does it.",
                 "Pakistan",
