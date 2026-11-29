@@ -229,9 +229,6 @@ export default function App() {
       <NeuronBackground />
       <div className="content">
         <nav className="nav">
-          <a className="logo" href="#top">
-            ASIF
-          </a>
           <div className="nav-links">
             <a href="#projects">Projects</a>
             <a href="#about">About</a>
@@ -301,12 +298,6 @@ export default function App() {
               )}
             </div>
             <p className="photo-caption">Founder &amp; AI Engineer</p>
-            <p className="role-line" style={{ textAlign: 'center', marginTop: 10 }}>
-              {profile.role}
-            </p>
-            <h2 className="glass-name" style={{ textAlign: 'center' }}>
-              {profile.name}
-            </h2>
           </div>
         </header>
 
@@ -615,7 +606,7 @@ export default function App() {
         )}
 
         <footer>
-          <span>© 2026 {profile.name} — {profile.role}</span>
+          <span>© 2026 — {profile.role}</span>
           <a href={PROFILE.github} target="_blank" rel="noreferrer">
             github.com/asifcodes12
           </a>

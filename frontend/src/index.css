@@ -6,8 +6,8 @@
   --border: rgba(120, 160, 255, 0.16);
   --border-strong: rgba(120, 160, 255, 0.32);
   --text: #f2f5fb;
-  --muted: #9aa8c0;
-  --muted-2: #6b7a94;
+  --muted: #aab8cf;
+  --muted-2: #7e8da8;
   --blue: #2f7bff;
   --blue-light: #6ea8ff;
   --blue-soft: rgba(47, 123, 255, 0.14);
@@ -25,7 +25,10 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(900px 480px at 85% -5%, rgba(47, 123, 255, 0.14), transparent 60%),
+    radial-gradient(700px 420px at -10% 30%, rgba(47, 123, 255, 0.09), transparent 60%),
+    var(--bg);
   color: var(--text);
   font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -75,15 +78,6 @@ textarea {
   align-items: center;
   gap: 28px;
   padding: 20px 0 16px;
-}
-
-.logo {
-  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: 0.14em;
-  color: var(--blue-light);
-  text-decoration: none;
 }
 
 .nav-links {
@@ -250,15 +244,18 @@ textarea {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 32px rgba(47, 123, 255, 0.10);
+  width: 100%;
+  max-width: 400px;
+  justify-self: end;
 }
 
 .photo-frame {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
-  aspect-ratio: 4 / 4.6;
+  height: 340px;
   background: linear-gradient(160deg, #16233d, #0b1220);
 }
 
@@ -277,7 +274,7 @@ textarea {
   align-items: center;
   justify-content: center;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 96px;
+  font-size: 64px;
   font-weight: 800;
   color: var(--blue-light);
 }
@@ -342,10 +339,11 @@ section {
 }
 
 .panel {
-  background: var(--panel);
+  background: linear-gradient(180deg, #101828, var(--panel));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 22px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), 0 0 28px rgba(47, 123, 255, 0.07);
 }
 
 .panel h3 {
@@ -408,15 +406,17 @@ section {
 }
 
 .service-card {
-  background: var(--panel);
+  background: linear-gradient(180deg, #101828, var(--panel));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px 20px;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
 }
 
 .service-card:hover {
   border-color: var(--border-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3), 0 0 24px rgba(47, 123, 255, 0.16);
 }
 
 .service-card h4 {
@@ -459,17 +459,20 @@ section {
 }
 
 .project-card {
-  background: var(--panel);
+  background: linear-gradient(180deg, #101828, var(--panel));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .project-card:hover {
   border-color: var(--border-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3), 0 0 24px rgba(47, 123, 255, 0.16);
 }
 
 .project-card h4 {
@@ -791,6 +794,15 @@ footer a {
   .grid-2,
   .contact-grid {
     grid-template-columns: 1fr;
+  }
+
+  .hero-photo-wrap {
+    max-width: 420px;
+    justify-self: start;
+  }
+
+  .photo-frame {
+    height: 320px;
   }
 
   .project-grid,
