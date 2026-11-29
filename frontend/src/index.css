@@ -1,13 +1,13 @@
 :root {
-  --bg: #05070d;
-  --bg-2: #0a0f1c;
-  --panel: #0d1322;
-  --panel-2: #111a2e;
+  --bg: #0b101d;
+  --bg-2: #101828;
+  --panel: #121b2e;
+  --panel-2: #16223a;
   --border: rgba(120, 160, 255, 0.16);
   --border-strong: rgba(120, 160, 255, 0.32);
   --text: #f2f5fb;
-  --muted: #aab8cf;
-  --muted-2: #7e8da8;
+  --muted: #c3cede;
+  --muted-2: #9aa8c0;
   --blue: #2f7bff;
   --blue-light: #6ea8ff;
   --blue-soft: rgba(47, 123, 255, 0.14);
@@ -26,8 +26,8 @@ html {
 body {
   margin: 0;
   background:
-    radial-gradient(900px 480px at 85% -5%, rgba(47, 123, 255, 0.14), transparent 60%),
-    radial-gradient(700px 420px at -10% 30%, rgba(47, 123, 255, 0.09), transparent 60%),
+    radial-gradient(900px 480px at 85% -5%, rgba(47, 123, 255, 0.2), transparent 60%),
+    radial-gradient(700px 420px at -10% 30%, rgba(47, 123, 255, 0.13), transparent 60%),
     var(--bg);
   color: var(--text);
   font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -61,7 +61,7 @@ textarea {
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 
 .content {
@@ -350,7 +350,7 @@ section {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 22px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), 0 0 28px rgba(47, 123, 255, 0.07);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), 0 0 28px rgba(47, 123, 255, 0.12);
 }
 
 .panel h3 {
@@ -405,6 +405,82 @@ section {
   font-size: 14px;
   line-height: 1.6;
   margin: 0;
+}
+
+/* ---------- agent activity chart ---------- */
+.activity-chart {
+  margin-bottom: 18px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.chart-head span:first-child {
+  font-size: 14px;
+  font-weight: 700;
+  color: #cdd8ea;
+}
+
+.chart-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.chart-badge.sample {
+  background: rgba(224, 166, 60, 0.14);
+  color: #e0a63c;
+  border-color: rgba(224, 166, 60, 0.4);
+}
+
+.chart-badge.live {
+  background: rgba(61, 220, 151, 0.12);
+  color: var(--green);
+  border-color: rgba(61, 220, 151, 0.4);
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 110px;
+}
+
+.chart-bar {
+  flex: 1;
+  max-width: 34px;
+  margin: 0 auto;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--blue-light), var(--blue));
+  box-shadow: 0 0 14px rgba(47, 123, 255, 0.35);
+}
+
+.chart-days {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.chart-days span {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.chart-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted-2);
+  line-height: 1.5;
 }
 
 .service-cards {

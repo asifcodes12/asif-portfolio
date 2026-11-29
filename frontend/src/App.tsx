@@ -48,6 +48,31 @@ function loadLocalInbox(): InboxMessage[] {
   }
 }
 
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// Sample shape for the Agent Activity chart, shown ONLY when there is no
+// real activity data — always labelled "Sample" on the panel, never
+// presented as real numbers.
+const SAMPLE_ACTIVITY_7D = [12, 18, 9, 22, 16, 7, 14];
+
+// Accepts the backend's activity_7d only when it is 7 real, non-negative
+// numbers (or objects carrying a count/value). Anything else -> null, and
+// the chart falls back to the labelled sample above.
+function parseActivity7d(raw: unknown): number[] | null {
+  if (!Array.isArray(raw) || raw.length !== 7) return null;
+  const nums = raw.map((v) => {
+    if (typeof v === 'number') return v;
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const n = o.count ?? o.value ?? o.messages;
+      return typeof n === 'number' ? n : NaN;
+    }
+    return NaN;
+  });
+  if (nums.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  return nums;
+}
+
 function useClock(): string {
   const [now, setNow] = useState('');
   useEffect(() => {
@@ -224,6 +249,15 @@ export default function App() {
     ? dashboard?.messages_count ?? inbox.length
     : undefined;
 
+  // Real 7-day activity only when the backend is reachable AND returns 7
+  // real values; otherwise the chart shows the labelled sample shape.
+  const realActivity = backendReachable
+    ? parseActivity7d(dashboard?.activity_7d)
+    : null;
+  const chartValues = realActivity ?? SAMPLE_ACTIVITY_7D;
+  const chartIsSample = realActivity === null;
+  const chartMax = Math.max(...chartValues, 1);
+
   return (
     <div className="page">
       <NeuronBackground />
@@ -325,6 +359,39 @@ export default function App() {
                   </div>
                   <div className="lbl">Messages</div>
                 </div>
+              </div>
+              <div className="activity-chart">
+                <div className="chart-head">
+                  <span>Agent Activity</span>
+                  <span
+                    className={`chart-badge ${chartIsSample ? 'sample' : 'live'}`}
+                  >
+                    {chartIsSample ? 'Sample' : 'Live'}
+                  </span>
+                </div>
+                <div className="chart-bars">
+                  {chartValues.map((v, i) => (
+                    <div
+                      className="chart-bar"
+                      key={WEEKDAYS[i]}
+                      style={{
+                        height: `${Math.max(6, Math.round((v / chartMax) * 100))}%`,
+                      }}
+                      title={`${WEEKDAYS[i]}: ${v}`}
+                    />
+                  ))}
+                </div>
+                <div className="chart-days">
+                  {WEEKDAYS.map((d) => (
+                    <span key={d}>{d}</span>
+                  ))}
+                </div>
+                {chartIsSample && (
+                  <p className="chart-note">
+                    Sample activity — shown for display until real activity is
+                    recorded.
+                  </p>
+                )}
               </div>
               <p className="activity-empty">
                 No activity recorded yet. This list stays empty until real
