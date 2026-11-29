@@ -483,6 +483,50 @@ section {
   line-height: 1.5;
 }
 
+/* ---------- agent activity line chart ---------- */
+.activity-line {
+  margin-top: 14px;
+}
+
+.activity-line svg {
+  display: block;
+  width: 100%;
+  height: 90px;
+}
+
+.line-path {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: line-draw 2.2s ease-out forwards;
+}
+
+@keyframes line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.line-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: line-pulse 1.6s ease-out infinite;
+}
+
+@keyframes line-pulse {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
 .service-cards {
   display: grid;
   gap: 14px;

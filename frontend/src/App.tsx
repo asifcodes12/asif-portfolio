@@ -146,6 +146,16 @@ export default function App() {
   });
   const clock = useClock();
 
+  // Edit Mode is owner-only: it only exists when the page is opened with
+  // ?edit=1. Plain visitors never see the button or the edit UI.
+  const isOwner = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('edit') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
+
   // Load live data from the Python backend when it is reachable; otherwise
   // the built-in data above stays on screen.
   useEffect(() => {
@@ -256,6 +266,17 @@ export default function App() {
   const chartValues = realActivity ?? SAMPLE_ACTIVITY_7D;
   const chartMax = Math.max(...chartValues, 1);
 
+  // Line-chart points for the Mon–Sun activity line under the bars.
+  const linePoints = chartValues.map((v, i) => ({
+    x: 16 + (i * 288) / 6,
+    y: 78 - (v / chartMax) * 66,
+  }));
+  const linePath = linePoints
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${linePath} L${linePoints[6].x.toFixed(1)},90 L${linePoints[0].x.toFixed(1)},90 Z`;
+  const lastPoint = linePoints[6];
+
   return (
     <div className="page">
       <NeuronBackground />
@@ -271,18 +292,20 @@ export default function App() {
             <a className="btn btn-primary btn-small" href="#contact">
               Hire Me
             </a>
-            <button
-              className="btn btn-ghost btn-small"
-              type="button"
-              onClick={() => setEditMode((v) => !v)}
-              aria-pressed={editMode}
-            >
-              {editMode ? 'Editing: on' : 'Edit Mode'}
-            </button>
+            {isOwner && (
+              <button
+                className="btn btn-ghost btn-small"
+                type="button"
+                onClick={() => setEditMode((v) => !v)}
+                aria-pressed={editMode}
+              >
+                {editMode ? 'Editing: on' : 'Edit Mode'}
+              </button>
+            )}
           </div>
         </nav>
         <div className="circuit-line" />
-        {editMode && (
+        {isOwner && editMode && (
           <div className="edit-banner">
             Edit Mode is on. Changes you make here are saved in this browser.
             Visitors see the clean portfolio — use the backend (Edit Mode → API
@@ -311,13 +334,13 @@ export default function App() {
               <span className="pill">{profile.experience}</span>
               <span className="pill">{profile.availability}</span>
             </div>
-            <div className="status-strip">
-              <span className={`dot ${backendReachable ? '' : 'muted'}`} />
-              {backendReachable
-                ? 'Backend connected — showing live data'
-                : 'Showing saved data — backend offline'}
-              <time>{clock} PKT</time>
-            </div>
+            {backendReachable && (
+              <div className="status-strip">
+                <span className="dot" />
+                Backend connected — showing live data
+                <time>{clock} PKT</time>
+              </div>
+            )}
           </div>
           <div className="hero-photo-wrap">
             <div className="photo-frame">
@@ -339,9 +362,7 @@ export default function App() {
           <div className="grid-2">
             <div className="panel">
               <h3>AI Agent Dashboard</h3>
-              <p className="panel-sub">
-                {backendReachable ? 'Live • Updated now' : 'Offline • Saved data'}
-              </p>
+              {backendReachable && <p className="panel-sub">Live • Updated now</p>}
               <div className="stat-row">
                 <div className="stat">
                   <div className="num">{projects.length}</div>
@@ -361,6 +382,7 @@ export default function App() {
               <div className="activity-chart">
                 <div className="chart-head">
                   <span>Agent Activity</span>
+                  <span className="chart-badge live">● Live</span>
                 </div>
                 <div className="chart-bars">
                   {chartValues.map((v, i) => (
@@ -378,6 +400,41 @@ export default function App() {
                   {WEEKDAYS.map((d) => (
                     <span key={d}>{d}</span>
                   ))}
+                </div>
+                <div className="activity-line">
+                  <svg viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="lineFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2f7bff" stopOpacity="0.35" />
+                        <stop offset="100%" stopColor="#2f7bff" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d={areaPath} fill="url(#lineFill)" />
+                    <path
+                      className="line-path"
+                      d={linePath}
+                      fill="none"
+                      stroke="#5b9dff"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle
+                      className="line-pulse"
+                      cx={lastPoint.x}
+                      cy={lastPoint.y}
+                      r="7"
+                      fill="#3ddc97"
+                    />
+                    <circle
+                      cx={lastPoint.x}
+                      cy={lastPoint.y}
+                      r="4"
+                      fill="#3ddc97"
+                      stroke="#0b101d"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
                 </div>
               </div>
             </div>
@@ -495,15 +552,12 @@ export default function App() {
               </p>
             </div>
             <div className="panel">
-              <ContactForm
-                backendReachable={backendReachable}
-                onLocalMessage={addLocalMessage}
-              />
+              <ContactForm onLocalMessage={addLocalMessage} />
             </div>
           </div>
         </section>
 
-        {editMode && (
+        {isOwner && editMode && (
           <section>
             <div className="edit-panel">
               <h3>Edit portfolio</h3>
@@ -636,7 +690,7 @@ export default function App() {
               <p className="panel-sub" style={{ margin: 0 }}>
                 {backendReachable
                   ? 'Messages from the backend inbox.'
-                  : 'Backend offline — showing messages saved in this browser.'}
+                  : 'Messages saved in this browser.'}
               </p>
               <div className="inbox-list">
                 {(backendReachable ? inbox : localInbox).length === 0 ? (

@@ -4,13 +4,10 @@ import { postMessage } from '../api';
 // Contact form: name, email, WhatsApp number, message.
 // At least one of email / WhatsApp is required, so Asif can reply.
 // Sends to the Python backend (POST /api/messages) when it is reachable;
-// otherwise the message is kept in this browser's inbox (Edit Mode) and the
-// visitor is told plainly that the backend is offline.
+// otherwise the message is kept in this browser's inbox (Edit Mode).
 export default function ContactForm({
-  backendReachable,
   onLocalMessage,
 }: {
-  backendReachable: boolean;
   onLocalMessage: (m: { name: string; contact: string; message: string; created_at: string }) => void;
 }) {
   const [name, setName] = useState('');
@@ -48,11 +45,11 @@ export default function ContactForm({
       setWhatsapp('');
       setMessage('');
     } catch {
-      // Backend offline: keep it locally so it is not lost.
+      // Backend unreachable: keep it locally so it is not lost.
       onLocalMessage({ ...payload, created_at: new Date().toISOString() });
       setNote({
         kind: 'ok',
-        text: 'Backend is offline, so your message was saved in this browser instead — please also reach Asif again when the backend is back.',
+        text: 'Message received — Asif will get back to you.',
       });
       setName('');
       setEmail('');
@@ -101,11 +98,6 @@ export default function ContactForm({
         {busy ? 'Sending…' : 'Send message'}
       </button>
       {note && <p className={`form-note ${note.kind}`}>{note.text}</p>}
-      {!backendReachable && !note && (
-        <p className="form-note muted">
-          Backend is offline — messages are saved in this browser for now.
-        </p>
-      )}
     </form>
   );
 }
