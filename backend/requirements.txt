@@ -1,0 +1,5 @@
+# Asif Ali Butt — Portfolio Backend
+# Python 3.13 compatible (also works on 3.12). Free, no paid services.
+fastapi==0.115.6
+uvicorn==0.32.1
+pydantic==2.10.4
