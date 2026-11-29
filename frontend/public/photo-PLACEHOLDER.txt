@@ -1,19 +1,7 @@
-PHOTO NOT INCLUDED YET — READ THIS
-=================================
+HERO PHOTO — NOW EMBEDDED, NO ACTION NEEDED
+==============================================
 
-The hero photo (Asif's own portrait) could not be pushed to GitHub with the
-code, because the GitHub upload used here only accepts text files — a JPEG
-photo is binary and is rejected.
-
-To add the real photo:
-1. Take the file workspace/user/media_library/image/unnamed.jpg
-   (960x1715 portrait).
-2. Copy it into this folder as: frontend/public/photo.jpg
-   (or drag it into frontend/public/ on github.com and name it photo.jpg).
-3. Push / commit. Vercel will redeploy automatically.
-
-Until then the page shows the initials "AB" in the photo frame. The photo is
-shown with a cover crop, face/upper-body focus (object-position: center 20%),
-never stretched, never cutting the face.
-
-DELETE THIS FILE once photo.jpg is in place.
+The hero photo (Asif's own portrait, 960x1715) is embedded as a base64
+data URI in src/photo.ts, so the live site always shows the real photo.
+There is no separate photo.jpg file to add. The "AB" initials only appear
+if the embedded photo fails to load.

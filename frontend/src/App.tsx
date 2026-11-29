@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PHOTO_DATA_URI } from './photo';
 import NeuronBackground from './components/NeuronBackground';
 import DemoChat from './components/DemoChat';
 import ContactForm from './components/ContactForm';
@@ -260,6 +261,8 @@ export default function App() {
 
         <header className="hero" id="top">
           <div>
+            <p className="hero-eyebrow">{profile.role}</p>
+            <h2 className="glass-name hero-name">{profile.name}</h2>
             <h1>I build websites, apps and AI agents</h1>
             <p className="hero-sub">{profile.tagline}</p>
             <div className="hero-actions">
@@ -278,10 +281,10 @@ export default function App() {
               <span className="pill">{profile.availability}</span>
             </div>
             <div className="status-strip">
-              <span className={`dot ${backendReachable ? '' : 'off'}`} />
+              <span className={`dot ${backendReachable ? '' : 'muted'}`} />
               {backendReachable
                 ? 'Backend connected — showing live data'
-                : 'Backend offline — showing saved data'}
+                : 'Showing saved data — backend offline'}
               <time>{clock} PKT</time>
             </div>
           </div>
@@ -290,7 +293,11 @@ export default function App() {
               {photoMissing ? (
                 <div className="photo-fallback">AB</div>
               ) : (
-                <img src="/photo.jpg" alt="Asif Ali Butt" onError={() => setPhotoMissing(true)} />
+                <img
+                  src={PHOTO_DATA_URI}
+                  alt="Asif Ali Butt"
+                  onError={() => setPhotoMissing(true)}
+                />
               )}
             </div>
             <p className="photo-caption">Founder &amp; AI Engineer</p>

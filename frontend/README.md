@@ -40,9 +40,11 @@ base URL). Default is `http://127.0.0.1:8000`.
 
 ## Hero photo
 
-The photo is **not** in this repo yet — see
-`public/photo-PLACEHOLDER.txt`. Copy the portrait to
-`frontend/public/photo.jpg` (960x1715). Until then the frame shows "AB".
+The photo **is** in this repo — embedded as a base64 data URI in
+`src/photo.ts` (source portrait 960x1715, 66 KB). The frame shows the real
+photo with a cover crop, face/upper-body focus (`object-position:
+center 20%`), never stretched, never cutting the face. The "AB" initials
+only appear if the embedded photo fails to load.
 
 ## Deploy on Vercel (free)
 

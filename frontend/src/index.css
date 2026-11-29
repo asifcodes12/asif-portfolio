@@ -174,6 +174,21 @@ textarea {
   letter-spacing: -0.02em;
 }
 
+/* full name, big and prominent at the top of the hero — same glass look */
+.hero-eyebrow {
+  color: var(--blue-light);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+.hero-name {
+  margin: 0 0 20px;
+  font-size: clamp(40px, 4.6vw, 56px);
+}
+
 .hero-sub {
   color: var(--muted);
   font-size: 17px;
@@ -278,13 +293,13 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 26px;
-  padding: 10px 14px;
+  margin-top: 20px;
+  padding: 8px 12px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--muted-2);
 }
 
 .dot {
@@ -296,9 +311,10 @@ textarea {
   flex: none;
 }
 
-.dot.off {
-  background: #e0a63c;
-  box-shadow: 0 0 10px rgba(224, 166, 60, 0.6);
+.dot.off,
+.dot.muted {
+  background: var(--muted-2);
+  box-shadow: none;
 }
 
 .status-strip time {
