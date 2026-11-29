@@ -89,3 +89,34 @@ export const EXTRA_EN: KnowledgeEntry[] = [
   { keys: ["what is jarvis", "jarvis"], answer: "JARVIS is my personal voice assistant, built in Python. It listens, shows the text on screen and speaks the reply at the same time, opens YouTube and plays the exact video I name, and understands everyday Roman Urdu phrases by meaning." },
   { keys: ["database", "databases"], answer: "I use SQLite for this portfolio's backend. For other projects, the database is picked according to what the project needs." },
 ];
+
+// Normal human greetings — added 2026-11-30 at the user's request
+// ("hi, kaise ho, how are you" and friends). Same {keys, answer} shape as
+// the lists above, EN + Roman Urdu. Hidden knowledge only: nothing here is
+// shown on the page. Checked BEFORE the other lists, with whole-word
+// matching in DemoChat, so "hi" never fires inside "this"/"his"/"chahiye"
+// and "hey" never fires inside "they". "Who are you" is already covered
+// by the "who"/"kaun" entries above, so it is not duplicated here.
+export const GREETINGS_RU: KnowledgeEntry[] = [
+  { keys: ["hello", "hi", "hey", "salam", "assalam", "assalam-o-alaikum", "aoa", "salaam", "adab"], answer: "Hello! Main Asif Ali Butt ka AI assistant hoon. Aap Asif ke kaam, projects ya skills ke baare mein kuch bhi pooch sakte hain." },
+  { keys: ["how are you", "kaise ho", "kya haal hai", "kya haal chaal", "haal chaal", "kaise hain", "kya haal", "theek ho"], answer: "Main theek hoon, shukriya! Aap batayein — Asif ke projects, skills ya kaam ke baare mein kya jaanna chahte hain?" },
+  { keys: ["good morning"], answer: "Good morning! Aap ka din acha guzre. Asif ke kaam ke baare mein kuch poochna ho to batayein." },
+  { keys: ["good afternoon"], answer: "Good afternoon! Aap ka din acha guzre. Asif ke kaam ke baare mein kuch poochna ho to batayein." },
+  { keys: ["good evening"], answer: "Good evening! Aap ki shaam achi guzre. Asif ke kaam ke baare mein kuch poochna ho to batayein." },
+  { keys: ["thank you", "thanks", "shukriya", "shukran", "bohat shukriya", "bahut shukriya"], answer: "Koi baat nahi, khushi hui! Asif ke kaam ke baare mein aur kuch poochna ho to batayein." },
+  { keys: ["bye", "good bye", "goodbye", "allah hafiz", "khuda hafiz", "alvida", "see you"], answer: "Allah Hafiz! Asif se kaam karwana ho to contact form se message bhej dein — apna WhatsApp number bhi likh dein." },
+  { keys: ["what are you doing", "kya kar rahe ho", "kya kar rahe", "what are you up to", "kya ho raha hai"], answer: "Main yahan Asif ke portfolio par visitors ke sawalon ke jawab de raha hoon — unke kaam, projects aur skills ke baare mein. Aap kya jaanna chahte hain?" },
+  { keys: ["nice to meet you", "nice meeting you", "mil kar khushi", "aapse mil kar", "aap se mil kar"], answer: "Mujhe bhi aapse mil kar khushi hui! Asif ke kaam ke baare mein kuch poochna ho to batayein." },
+];
+
+export const GREETINGS_EN: KnowledgeEntry[] = [
+  { keys: ["hello", "hi", "hey", "salam", "assalam", "assalam-o-alaikum", "aoa", "salaam"], answer: "Hello! I am Asif Ali Butt's AI assistant. Feel free to ask me anything about his work, projects or skills." },
+  { keys: ["how are you", "how are u", "how's it going", "hows it going", "how do you do"], answer: "I'm doing well, thank you! How can I help — would you like to know about Asif's projects, skills, or how to hire him?" },
+  { keys: ["good morning"], answer: "Good morning! Hope you have a great day. Ask me anything about Asif's work." },
+  { keys: ["good afternoon"], answer: "Good afternoon! Hope your day is going well. Ask me anything about Asif's work." },
+  { keys: ["good evening"], answer: "Good evening! Hope you're having a good evening. Ask me anything about Asif's work." },
+  { keys: ["thank you", "thanks", "thank u"], answer: "You're welcome! If you want to know more about Asif's work or hire him, just ask." },
+  { keys: ["bye", "good bye", "goodbye", "see you", "see ya"], answer: "Goodbye! If you'd like to hire Asif, send a message through the contact form." },
+  { keys: ["what are you doing", "what are you up to", "whats up", "what's up"], answer: "I'm here answering questions about Asif's work — his projects, skills, and how to hire him. What would you like to know?" },
+  { keys: ["nice to meet you", "nice meeting you", "pleased to meet you"], answer: "Nice to meet you too! Feel free to ask me anything about Asif's work." },
+];

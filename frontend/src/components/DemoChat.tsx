@@ -3,6 +3,8 @@ import { askAgent, askAgentDemo } from '../api';
 import {
   EXTRA_EN,
   EXTRA_RU,
+  GREETINGS_EN,
+  GREETINGS_RU,
   KNOWLEDGE_EN,
   KNOWLEDGE_RU,
   type KnowledgeEntry,
@@ -36,7 +38,28 @@ function isEnglish(question: string): boolean {
   return hits >= 2;
 }
 
-function localAnswer(question: string): string {
+function normalizeText(s: string): string {
+  return ` ${s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()} `;
+}
+
+function greetingAnswer(question: string): string | null {
+  // Greetings are matched on whole words only, so "hi" never fires inside
+  // "this" / "his" / "chahiye" / "nahi" and "hey" never fires inside "they".
+  const q = normalizeText(question);
+  const list = isEnglish(question) ? GREETINGS_EN : GREETINGS_RU;
+  for (const entry of list) {
+    if (entry.keys.some((k) => q.includes(normalizeText(k)))) return entry.answer;
+  }
+  return null;
+}
+
+export function localAnswer(question: string): string {
+  const greet = greetingAnswer(question);
+  if (greet) return greet;
   const q = question.trim().toLowerCase();
   const english = isEnglish(question);
   // Extra pairs first: they are more specific than the general list.
