@@ -29,6 +29,7 @@ Run:
 
 import json
 import os
+import re
 import sqlite3
 import urllib.error
 import urllib.request
@@ -617,6 +618,83 @@ DEMO_ANSWERS_EN = [
      "size does not matter, I take on whatever work comes."),
 ]
 
+
+# Normal human greetings — added 2026-11-30 at the user's request
+# ("hi, kaise ho, how are you" and friends). Same (keywords, answer) shape
+# as DEMO_ANSWERS, EN + Roman Urdu. Hidden knowledge only: nothing here is
+# shown on the page. Checked BEFORE the keyword lists, with whole-word
+# matching, so "hi" never fires inside "this"/"his"/"chahiye" and "hey"
+# never fires inside "they". "Who are you" is already covered by the
+# "who"/"kaun" entries above, so it is not duplicated here.
+GREETINGS = [
+    (("hello", "hi", "hey", "salam", "assalam", "assalam-o-alaikum", "aoa",
+      "salaam", "adab"),
+     "Hello! Main Asif Ali Butt ka AI assistant hoon. Aap Asif ke kaam, "
+     "projects ya skills ke baare mein kuch bhi pooch sakte hain."),
+    (("how are you", "kaise ho", "kya haal hai", "kya haal chaal",
+      "haal chaal", "kaise hain", "kya haal", "theek ho"),
+     "Main theek hoon, shukriya! Aap batayein — Asif ke projects, skills "
+     "ya kaam ke baare mein kya jaanna chahte hain?"),
+    (("good morning",),
+     "Good morning! Aap ka din acha guzre. Asif ke kaam ke baare mein kuch "
+     "poochna ho to batayein."),
+    (("good afternoon",),
+     "Good afternoon! Aap ka din acha guzre. Asif ke kaam ke baare mein "
+     "kuch poochna ho to batayein."),
+    (("good evening",),
+     "Good evening! Aap ki shaam achi guzre. Asif ke kaam ke baare mein "
+     "kuch poochna ho to batayein."),
+    (("thank you", "thanks", "shukriya", "shukran", "bohat shukriya",
+      "bahut shukriya"),
+     "Koi baat nahi, khushi hui! Asif ke kaam ke baare mein aur kuch "
+     "poochna ho to batayein."),
+    (("bye", "good bye", "goodbye", "allah hafiz", "khuda hafiz", "alvida",
+      "see you"),
+     "Allah Hafiz! Asif se kaam karwana ho to contact form se message bhej "
+     "dein — apna WhatsApp number bhi likh dein."),
+    (("what are you doing", "kya kar rahe ho", "kya kar rahe",
+      "what are you up to", "kya ho raha hai"),
+     "Main yahan Asif ke portfolio par visitors ke sawalon ke jawab de raha "
+     "hoon — unke kaam, projects aur skills ke baare mein. Aap kya jaanna "
+     "chahte hain?"),
+    (("nice to meet you", "nice meeting you", "mil kar khushi",
+      "aapse mil kar", "aap se mil kar"),
+     "Mujhe bhi aapse mil kar khushi hui! Asif ke kaam ke baare mein kuch "
+     "poochna ho to batayein."),
+]
+
+GREETINGS_EN = [
+    (("hello", "hi", "hey", "salam", "assalam", "assalam-o-alaikum", "aoa",
+      "salaam"),
+     "Hello! I am Asif Ali Butt's AI assistant. Feel free to ask me "
+     "anything about his work, projects or skills."),
+    (("how are you", "how are u", "how's it going", "hows it going",
+      "how do you do"),
+     "I'm doing well, thank you! How can I help — would you like to know "
+     "about Asif's projects, skills, or how to hire him?"),
+    (("good morning",),
+     "Good morning! Hope you have a great day. Ask me anything about "
+     "Asif's work."),
+    (("good afternoon",),
+     "Good afternoon! Hope your day is going well. Ask me anything about "
+     "Asif's work."),
+    (("good evening",),
+     "Good evening! Hope you're having a good evening. Ask me anything "
+     "about Asif's work."),
+    (("thank you", "thanks", "thank u"),
+     "You're welcome! If you want to know more about Asif's work or hire "
+     "him, just ask."),
+    (("bye", "good bye", "goodbye", "see you", "see ya"),
+     "Goodbye! If you'd like to hire Asif, send a message through the "
+     "contact form."),
+    (("what are you doing", "what are you up to", "whats up", "what's up"),
+     "I'm here answering questions about Asif's work — his projects, "
+     "skills, and how to hire him. What would you like to know?"),
+    (("nice to meet you", "nice meeting you", "pleased to meet you"),
+     "Nice to meet you too! Feel free to ask me anything about Asif's "
+     "work."),
+]
+
 ENGLISH_WORDS = {
     "who", "what", "how", "can", "you", "your", "do", "does", "is", "are",
     "the", "a", "an", "for", "my", "me", "i", "build", "website", "app",
@@ -643,8 +721,30 @@ def _pick_answers(question: str):
     )
 
 
+def _normalize_text(s: str) -> str:
+    return " " + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s.lower())).strip() + " "
+
+
+def _greeting_answer(question: str):
+    """Normal human greetings, matched on whole words only — so "hi" never
+    fires inside "this"/"his"/"chahiye" and "hey" never fires inside "they".
+    Checked before the keyword lists, in the visitor's language."""
+    words = set(question.strip().lower().split())
+    greeting_list = (
+        GREETINGS_EN if words and len(words & ENGLISH_WORDS) >= 2 else GREETINGS
+    )
+    q = _normalize_text(question)
+    for keywords, answer in greeting_list:
+        if any(_normalize_text(k) in q for k in keywords):
+            return answer
+    return None
+
+
 @app.post("/api/agent/demo")
 def agent_demo(data: DemoIn):
+    greet = _greeting_answer(data.question)
+    if greet:
+        return {"answer": greet, "source": "portfolio content only"}
     answers, default = _pick_answers(data.question)
     q = data.question.strip().lower()
     for keywords, answer in answers:
@@ -655,6 +755,9 @@ def agent_demo(data: DemoIn):
 
 def _demo_fallback(question: str):
     """Keyword demo answer, reused when Groq is unavailable."""
+    greet = _greeting_answer(question)
+    if greet:
+        return greet
     answers, default = _pick_answers(question)
     q = question.strip().lower()
     for keywords, answer in answers:
