@@ -708,16 +708,13 @@ def _pick_answers(question: str):
     words = set(question.strip().lower().split())
     if words and len(words & ENGLISH_WORDS) >= 2:
         return DEMO_ANSWERS_EN, (
-            "I can only answer from Asif's own portfolio: his JARVIS voice "
-            "assistant, his AI agent / website / app work, his skills, and "
-            "how to hire him. Try asking about JARVIS, his skills, or his "
-            "projects — or send him a message through the contact form."
+            "I don't have an answer for that yet — try asking about Asif's "
+            "work, projects or skills, or send him a message below."
         )
     return DEMO_ANSWERS, (
-        "I can only answer from Asif's own portfolio: his JARVIS voice "
-        "assistant, his AI agent / website / app work, his skills, and "
-        "how to hire him. Try asking about JARVIS, his skills, or his "
-        "projects — or send him a message through the contact form."
+        "Is sawal ka jawab mere paas abhi nahi hai — Asif ke kaam, "
+        "projects ya skills ke baare mein poochein, ya neeche message "
+        "bhej dein."
     )
 
 
