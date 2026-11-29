@@ -463,7 +463,7 @@ export default function App() {
                       className="line-path"
                       d={linePath}
                       fill="none"
-                      stroke="#8fbfff"
+                      stroke="#facc15"
                       strokeWidth="1.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -479,7 +479,7 @@ export default function App() {
                       cx={tip.x}
                       cy={tip.y}
                       r="4"
-                      fill="#3ddc97"
+                      fill="#facc15"
                       stroke="#0b101d"
                       strokeWidth="1.5"
                     />
@@ -515,8 +515,8 @@ export default function App() {
         <section id="projects">
           <h2 className="section-title">Projects</h2>
           <p className="section-sub">
-            {projects.length} projects built so far — real work, from JARVIS to
-            the GitHub projects.
+            {projects.length} selected projects — AI agents, dashboards and web
+            apps, built end to end with React and Python.
           </p>
           <div className="project-grid">
             {projects.map((p) => (
