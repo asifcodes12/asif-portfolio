@@ -26,9 +26,9 @@ const ENGLISH_WORDS = new Set([
 ]);
 
 const RU_DEFAULT =
-  'I can only answer from Asif\'s own portfolio: his JARVIS voice assistant, his AI agent / website / app work, his skills, and how to hire him. Try asking about JARVIS, his skills, or his projects — or send him a message through the contact form.';
+  'Is sawal ka jawab mere paas abhi nahi hai — Asif ke kaam, projects ya skills ke baare mein poochein, ya neeche message bhej dein.';
 const EN_DEFAULT =
-  'I can only answer from Asif\'s own portfolio: his JARVIS voice assistant, his AI agent / website / app work, his skills, and how to hire him. Try asking about JARVIS, his skills, or his projects — or send him a message through the contact form.';
+  "I don't have an answer for that yet — try asking about Asif's work, projects or skills, or send him a message below.";
 
 function isEnglish(question: string): boolean {
   const words = new Set(question.trim().toLowerCase().split(/\s+/));

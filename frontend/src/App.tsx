@@ -531,16 +531,16 @@ export default function App() {
                       className="line-pulse"
                       cx={tip.x}
                       cy={tip.y}
-                      r="7"
+                      r="5"
                       fill="#3ddc97"
                     />
                     <circle
                       cx={tip.x}
                       cy={tip.y}
-                      r="4"
+                      r="2"
                       fill="#ff3b30"
                       stroke="#0b101d"
-                      strokeWidth="1.5"
+                      strokeWidth="1"
                     />
                     {WEEKDAYS.map((d, i) => (
                       <text
