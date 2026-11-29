@@ -326,6 +326,43 @@ export default function App() {
     .join(' ');
   const tip = linePts[linePts.length - 1];
 
+  // Dense neuron network drawn BEHIND the chart (inside the same SVG,
+  // so it can never cover the bars, line, dot or labels). Seeded RNG so
+  // the network is stable across renders. ~30 nodes, linked when close —
+  // lots of visible lines filling the gaps between the bars, slightly
+  // brighter than the page background so they read clearly.
+  const chartNeurons = useMemo(() => {
+    let seed = 20261130;
+    const rnd = () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const nodes = Array.from({ length: 30 }, () => ({
+      x: 4 + rnd() * 312,
+      y: 6 + rnd() * 80,
+      r: 1.5 + rnd() * 1.1,
+    }));
+    const links: { x1: number; y1: number; x2: number; y2: number; a: number }[] = [];
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+        if (d < 62) {
+          links.push({
+            x1: nodes[i].x,
+            y1: nodes[i].y,
+            x2: nodes[j].x,
+            y2: nodes[j].y,
+            a: (1 - d / 62) * 0.55,
+          });
+        }
+      }
+    }
+    return { nodes, links };
+  }, []);
+
   return (
     <div className="page">
       <NeuronBackground />
@@ -441,6 +478,28 @@ export default function App() {
                         <stop offset="100%" stopColor="#2f7bff" />
                       </linearGradient>
                     </defs>
+                    <g aria-hidden="true">
+                      {chartNeurons.links.map((l, i) => (
+                        <line
+                          key={i}
+                          x1={l.x1}
+                          y1={l.y1}
+                          x2={l.x2}
+                          y2={l.y2}
+                          stroke={`rgba(110, 168, 255, ${l.a.toFixed(2)})`}
+                          strokeWidth="1"
+                        />
+                      ))}
+                      {chartNeurons.nodes.map((n, i) => (
+                        <circle
+                          key={i}
+                          cx={n.x}
+                          cy={n.y}
+                          r={n.r}
+                          fill="rgba(150, 195, 255, 0.9)"
+                        />
+                      ))}
+                    </g>
                     {[26, 50, 74].map((y) => (
                       <line key={y} x1="0" y1={y} x2="320" y2={y} className="combo-grid" />
                     ))}
@@ -463,7 +522,7 @@ export default function App() {
                       className="line-path"
                       d={linePath}
                       fill="none"
-                      stroke="#facc15"
+                      stroke="#ffffff"
                       strokeWidth="1.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -479,7 +538,7 @@ export default function App() {
                       cx={tip.x}
                       cy={tip.y}
                       r="4"
-                      fill="#facc15"
+                      fill="#ff3b30"
                       stroke="#0b101d"
                       strokeWidth="1.5"
                     />
