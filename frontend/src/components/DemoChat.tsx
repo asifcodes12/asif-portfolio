@@ -12,10 +12,12 @@ import {
 
 // "Try the agent, live" — the chat box is the only thing visible on the
 // page. No suggested questions, no FAQ list. All knowledge below is hidden.
+// No source label is rendered anywhere — visitors never see "Demo answers",
+// "Live AI (Groq)" or any connect-the-backend hint.
 // Behaviour:
-//  - backend reachable  -> POST /api/agent/ask, label "Live AI (Groq)"
-//    (or "Demo answers" when the backend itself says it fell back)
-//  - backend unreachable -> built-in keyword answers, label "Demo answers"
+//  - backend reachable  -> POST /api/agent/ask
+//    (or the backend's own keyword fallback when Groq is off)
+//  - backend unreachable -> built-in keyword answers
 // The agent only answers from the portfolio's own facts.
 
 const ENGLISH_WORDS = new Set([
@@ -88,7 +90,6 @@ export default function DemoChat({ backendReachable }: { backendReachable: boole
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [source, setSource] = useState<'live' | 'demo' | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   const scrollDown = () => {
@@ -108,16 +109,10 @@ export default function DemoChat({ backendReachable }: { backendReachable: boole
     scrollDown();
 
     let answer: string;
-    let live = false;
     if (backendReachable) {
       try {
         const res = await askAgent(question);
         answer = res.answer;
-        live = res.source.toLowerCase().startsWith('groq');
-        if (!live) {
-          // Backend fell back to its keyword demo; keep its answer, label demo.
-          answer = res.answer;
-        }
       } catch {
         try {
           const res = await askAgentDemo(question);
@@ -125,12 +120,10 @@ export default function DemoChat({ backendReachable }: { backendReachable: boole
         } catch {
           answer = localAnswer(question);
         }
-        live = false;
       }
     } else {
       answer = localAnswer(question);
     }
-    setSource(live ? 'live' : 'demo');
     setMessages((m) => [...m, { from: 'agent', text: answer }]);
     setBusy(false);
     scrollDown();
@@ -161,20 +154,6 @@ export default function DemoChat({ backendReachable }: { backendReachable: boole
           Send
         </button>
       </form>
-      <p className="chat-source">
-        {source === 'live' ? (
-          <>
-            Source: <b>Live AI (Groq)</b> — answering from Asif&apos;s portfolio data.
-          </>
-        ) : source === 'demo' ? (
-          <>
-            Source: <b className="demo">Demo answers</b> — built-in answers from the
-            portfolio. Connect the backend for the live AI agent.
-          </>
-        ) : (
-          'Answers come only from Asif\u2019s portfolio — no invented clients, prices or results.'
-        )}
-      </p>
     </div>
   );
 }
